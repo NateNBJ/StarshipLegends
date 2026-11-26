@@ -10,12 +10,9 @@ import com.fs.starfarer.api.characters.FullName;
 import com.fs.starfarer.api.characters.PersonAPI;
 import com.fs.starfarer.api.combat.ShipAPI;
 import com.fs.starfarer.api.combat.ShipHullSpecAPI;
-import com.fs.starfarer.api.combat.ShipVariantAPI;
 import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.fleet.FleetMemberType;
-import com.fs.starfarer.api.impl.campaign.DModManager;
 import com.fs.starfarer.api.impl.campaign.DerelictShipEntityPlugin;
-import com.fs.starfarer.api.impl.campaign.FleetEncounterContext;
 import com.fs.starfarer.api.impl.campaign.econ.impl.MilitaryBase;
 import com.fs.starfarer.api.impl.campaign.fleets.FleetFactory;
 import com.fs.starfarer.api.impl.campaign.ids.*;
@@ -743,7 +740,7 @@ public class FamousShipBarEvent extends BaseBarEventWithPerson {
 						CampaignFleetAPI temp = Global.getFactory().createEmptyFleet(Factions.NEUTRAL, FleetTypes.PATROL_SMALL, true);
 						temp.getFleetData().addFleetMember(ship);
 
-						prepareMember(ship, wreckData);
+						new Util.ShipWrecker(ship).prepareMember(ship, wreckData);
 					} else {
 						rep = new RepRecord(ship, faction.getId(), allowCrew);
 						int loyalty = (random.nextFloat() < 0.8 ? 1 : -1)
@@ -1117,156 +1114,6 @@ public class FamousShipBarEvent extends BaseBarEventWithPerson {
 
 	@Override
 	protected String getPersonPost() { return Ranks.CITIZEN; }
-
-	// TODO - Update methods below (yoinked from ShipRecoverySpecial) with new Starsector versions
-	// Up to date as of 0.98.5a
-
-	public void prepareMember(FleetMemberAPI member, ShipRecoverySpecial.PerShipData shipData) {
-
-		int hits = getHitsForCondition(member, shipData.condition);
-		int dmods = getDmodsForCondition(shipData.condition);
-
-		int reduction = (int) playerFleet.getStats().getDynamic().getValue(Stats.SHIP_DMOD_REDUCTION, 0);
-		reduction = random.nextInt(Math.abs(reduction) + 1) * (int)Math.signum(reduction);
-		dmods -= reduction;
-
-
-		member.getStatus().setRandom(random);
-
-		for (int i = 0; i < hits; i++) {
-			member.getStatus().applyDamage(1000000f);
-		}
-
-		member.getStatus().setHullFraction(getHullForCondition(shipData.condition));
-		member.getRepairTracker().setCR(0f);
-
-
-		ShipVariantAPI variant = member.getVariant();
-		variant = variant.clone();
-		variant.setOriginalVariant(null);
-
-		int dModsAlready = DModManager.getNumDMods(variant);
-		dmods = Math.max(0, dmods - dModsAlready);
-
-		if (dmods > 0 && shipData.addDmods) {
-			DModManager.setDHull(variant);
-		}
-		member.setVariant(variant, false, true);
-
-		if (dmods > 0 && shipData.addDmods) {
-			DModManager.addDMods(member, true, dmods, random);
-		}
-
-		if (shipData.sModProb > 0 && random.nextFloat() < shipData.sModProb) {
-			int num = 1;
-			float r = random.nextFloat();
-			if (r > 0.85f) {
-				num = 3;
-			} else if (r > 0.5f) {
-				num = 2;
-			}
-
-			WeightedRandomPicker<String> picker = new WeightedRandomPicker<String>(random);
-			for (String id : variant.getHullMods()) {
-				HullModSpecAPI spec = Global.getSettings().getHullModSpec(id);
-				if (spec.isHidden()) continue;
-				if (spec.isHiddenEverywhere()) continue;
-				if (spec.hasTag(Tags.HULLMOD_DMOD)) continue;
-				if (spec.hasTag(Tags.HULLMOD_NO_BUILD_IN)) continue;
-				if (variant.getPermaMods().contains(spec.getId())) continue;
-				picker.add(id, spec.getCapitalCost());
-			}
-			for (int i = 0; i < num && !picker.isEmpty(); i++) {
-				String id = picker.pickAndRemove();
-				variant.addPermaMod(id, true);
-				//variant.getPermaMods().add(id);
-			}
-		}
-
-
-		if (shipData.pruneWeapons) {
-			float retain = getFighterWeaponRetainProb(shipData.condition);
-			FleetEncounterContext.prepareShipForRecovery(member, false, false, false, retain, retain, random);
-			member.getVariant().autoGenerateWeaponGroups();
-		}
-	}
-	protected float getHullForCondition(ShipRecoverySpecial.ShipCondition condition) {
-		switch (condition) {
-			case PRISTINE: return 1f;
-			case GOOD: return 0.6f + random.nextFloat() * 0.2f;
-			case AVERAGE: return 0.4f + random.nextFloat() * 0.2f;
-			case BATTERED: return 0.2f + random.nextFloat() * 0.2f;
-			case WRECKED: return random.nextFloat() * 0.1f;
-		}
-		return 1;
-	}
-	protected int getDmodsForCondition(ShipRecoverySpecial.ShipCondition condition) {
-		if (condition == ShipRecoverySpecial.ShipCondition.PRISTINE) return 0;
-
-		boolean reduceQuality = Misc.isExtended() && Global.getSettings().getBoolean("ext_reduceDerelictQuality");
-		if (reduceQuality) {
-			switch (condition) {
-				case GOOD: return 1 + random.nextInt(1);
-				case AVERAGE: return 2 + random.nextInt(2);
-				case BATTERED: return 3 + random.nextInt(3);
-				case WRECKED: return 4 + random.nextInt(2);
-			}
-		}
-
-		switch (condition) {
-			case GOOD: return 1;
-			case AVERAGE: return 1 + random.nextInt(2);
-			case BATTERED: return 2 + random.nextInt(2);
-			case WRECKED: return 3 + random.nextInt(2);
-		}
-		return 1;
-	}
-	protected float getFighterWeaponRetainProb(ShipRecoverySpecial.ShipCondition condition) {
-		switch (condition) {
-			case PRISTINE: return 1f;
-			case GOOD: return 0.67f;
-			case AVERAGE: return 0.5f;
-			case BATTERED: return 0.33f;
-			case WRECKED: return 0.2f;
-		}
-		return 0f;
-	}
-	protected int getHitsForCondition(FleetMemberAPI member, ShipRecoverySpecial.ShipCondition condition) {
-		if (condition == ShipRecoverySpecial.ShipCondition.PRISTINE) return 0;
-		if (condition == ShipRecoverySpecial.ShipCondition.WRECKED) return 20;
-
-		switch (member.getHullSpec().getHullSize()) {
-			case CAPITAL_SHIP:
-				switch (condition) {
-					case GOOD: return 2 + random.nextInt(2);
-					case AVERAGE: return 4 + random.nextInt(3);
-					case BATTERED: return 7 + random.nextInt(6);
-				}
-				break;
-			case CRUISER:
-				switch (condition) {
-					case GOOD: return 1 + random.nextInt(2);
-					case AVERAGE: return 2 + random.nextInt(3);
-					case BATTERED: return 4 + random.nextInt(4);
-				}
-				break;
-			case DESTROYER:
-				switch (condition) {
-					case GOOD: return 1 + random.nextInt(2);
-					case AVERAGE: return 2 + random.nextInt(2);
-					case BATTERED: return 3 + random.nextInt(3);
-				}
-				break;
-			case FRIGATE:
-				switch (condition) {
-					case GOOD: return 1;
-					case AVERAGE: return 2;
-					case BATTERED: return 3;
-				}
-				break;
-		}
-		return 1;
-	}
 }
 
 

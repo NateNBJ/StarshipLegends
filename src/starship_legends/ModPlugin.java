@@ -875,6 +875,10 @@ public class ModPlugin extends BaseModPlugin {
         Integration.registerTraitEffect("fuel_capacity", new TraitType.Effect() {
             @Override
             public void apply(MutableShipStatsAPI stats, FleetMemberAPI ship, String id, float effectPercent) {
+//                if(Misc.isExtended()) {
+//                    effectPercent *= Global.getSettings().getFloat("ext_fuelCapacityMult");
+//                }
+
                 stats.getFuelMod().modifyFlat(id, effectPercent);
             }
         });

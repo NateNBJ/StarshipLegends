@@ -8,6 +8,7 @@ import com.fs.starfarer.api.fleet.FleetMemberAPI;
 import com.fs.starfarer.api.impl.campaign.ids.Stats;
 import org.lwjgl.input.Keyboard;
 import starship_legends.RepRecord;
+import starship_legends.Util;
 
 import java.util.LinkedList;
 import java.util.List;
@@ -38,8 +39,12 @@ public class SalvageFamousDerelictDialogPlugin implements InteractionDialogPlugi
         this.dialog = dialog;
 
         intel = (FamousDerelictIntel)derelict.getMemory().get(FamousDerelictIntel.MEMORY_KEY);
-
         intel.showRecoveryDescription(dialog.getTextPanel());
+
+        // For reasons I don't fully understand derelicts sometimes lose their dmods and smods. This is a failsafe to handle that case
+        if(!intel.ship.getVariant().hasDMods()) {
+            new Util.ShipWrecker(intel.ship).prepareMember(intel.ship, intel.wreckData);
+        }
 
         shipList.add(intel.ship);
 

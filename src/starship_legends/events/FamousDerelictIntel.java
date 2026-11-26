@@ -210,7 +210,6 @@ public class FamousDerelictIntel extends FleetLogIntel {
 							@Override
 							public void run() {
 								sendRivalFleetHome();
-								Misc.makeImportant(rivalFleet, "sun_sl_famous_derelict");
 								ship.getRepairTracker().setMothballed(true);
 								RepRecord.updateRepHullMod(ship);
 								//ship.getVariant().addTag(Tags.SHIP_RECOVERABLE);
@@ -227,6 +226,7 @@ public class FamousDerelictIntel extends FleetLogIntel {
 		});
 
 		fleet.setNoFactionInName(true);
+		Misc.makeImportant(fleet, "sun_sl_famous_derelict");
 
 		rivalOrigin.getContainingLocation().addEntity(fleet);
 
@@ -392,12 +392,12 @@ public class FamousDerelictIntel extends FleetLogIntel {
 
 		info.addPara("Ship Class: %s", initPad, tc, Misc.getHighlightColor(), ship.getHullSpec().getHullName());
 
-		if(getDaysRemaining() > 0 && rivalFleet != null) addDays(info, "left", getDaysRemaining(), tc, 0f);
+		if(getDaysRemaining() > 0 && rivalFleet != null && rivalFleet.isAlive()) addDays(info, "left", getDaysRemaining(), tc, 0f);
 	}
 
 	@Override
 	public float getTimeRemainingFraction() {
-		return rivalFleet == null
+		return rivalFleet == null || !rivalFleet.isAlive() || rivalFleet.isDespawning()
 				? super.getTimeRemainingFraction()
 				: 1 - Global.getSector().getClock().getElapsedDaysSince(timestamp) / MAX_DURATION;
 	}
@@ -446,18 +446,18 @@ public class FamousDerelictIntel extends FleetLogIntel {
 			info.addPara("According to your informant, the " + ship.getShipName() + " can be found " + placeDesc, 20,
 					Misc.getTextColor(), Misc.getHighlightColor(), place, place2);
 
-			if(rivalFleet != null) {
+			if(rivalFleet != null && rivalFleet.isAlive() && !rivalFleet.isDespawning()) {
 				int daysLeft = (int)getDaysRemaining();
 
 				if(rivalOriginIsKnown) {
-					String msg = "A " + rivalFleet.getName().toLowerCase() + " fleet originating from %s ";
+					String msg = "A " + rivalFleet.getName().toLowerCase() + " originating from %s ";
 
 					msg += daysLeft > 0
 							? "is also planning to recover the " + ship.getShipName() + ", but it should take them at least another %s to do so."
 							: "has likely %s the " + ship.getShipName() + ", but it may still be possible to intercept" +
 								" the fleet on its way back to " + rivalOrigin.getName() + ".";
 
-					String origin = rivalOrigin.getFullName() + " in the " + rivalOrigin.getStarSystem().getName(),
+					String origin = rivalOrigin.getName() + " in the " + rivalOrigin.getStarSystem().getName(),
 							days = daysLeft > 1 ? daysLeft + " days" : "a day";
 
 					info.addPara(msg, 10,Misc.getTextColor(), Misc.getHighlightColor(), origin,
