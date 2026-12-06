@@ -303,7 +303,7 @@ public class FamousShipBarEvent extends BaseBarEventWithPerson {
 			float flatSystemBonus = 3f / system.getPlanets().size();
 
 			for(PlanetAPI planet : system.getPlanets()) {
-				if(planet.getMarket() != null && planet.getMarket().isPlanetConditionMarketOnly()) continue;
+				if(planet.getMarket() != null && !planet.getMarket().isPlanetConditionMarketOnly()) continue;
 
 				eligibleEntities.add(planet, 1 + flatSystemBonus);
 			}
