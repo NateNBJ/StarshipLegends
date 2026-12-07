@@ -1,3 +1,11 @@
+Version 2.7.2
+
+- Fixed some planets unnecessarily being disqualified from being chosen for the site of famous derelicts, which could result in an error in rare cases
+- Fixed famous derelicts sometimes losing their dmods and smods prior to recovery
+- Fixed XP multiplier info being displayed when the related setting was disabled
+- Improved several minor things related to intel about rival fleets planning to recover famous derelicts
+
+
 Version 2.7.1
 
 - Fixed ships with infinite peak performance time (PPT) being able to get traits that adjust PPT
